@@ -92,23 +92,33 @@ class Koord
     }
 
     // Ввод с клавиатуры с защитой от ошибок
-    public void InputFromConsole()
+    public void InputFromConsole(bool isLatitude)
     {
+        string coordType = isLatitude ? "широты" : "долготы";
+        string allowedLetters = isLatitude ? "N или S" : "E или W";
+
         while (true)
         {
             try
             {
-                Console.Write("Введите градусы: ");
+                Console.Write($"Введите градусы {coordType}: ");
                 int deg = Convert.ToInt32(Console.ReadLine());
-                Console.Write("Введите минуты (0–59): ");
+                Console.Write($"Введите минуты {coordType} (0–59): ");
                 float min = (float)Convert.ToDouble(Console.ReadLine());
-                Console.Write("Введите направление (N/S/W/E): ");
+                Console.Write($"Введите направление ({allowedLetters}): ");
                 char dir = Convert.ToChar(Console.ReadLine());
+                dir = char.ToUpper(dir);
+
+                // Проверка, что для широты только N/S, для долготы только E/W
+                if (isLatitude && dir != 'N' && dir != 'S')
+                    throw new InvalidCoordinateException("Для широты допустимы только N или S.", 6);
+                if (!isLatitude && dir != 'E' && dir != 'W')
+                    throw new InvalidCoordinateException("Для долготы допустимы только E или W.", 7);
 
                 Degrees = deg;
                 Minutes = min;
                 Direction = dir;
-                break; // успешный ввод
+                break;
             }
             catch (FormatException)
             {
@@ -223,9 +233,9 @@ class Ship : WaterCraft
     {
         Console.WriteLine($"\nВвод данных для корабля {RegNumber}:");
         Console.WriteLine("Широта:");
-        Latitude.InputFromConsole();
+        Latitude.InputFromConsole(true);   // широта – только N/S
         Console.WriteLine("Долгота:");
-        Longitude.InputFromConsole();
+        Longitude.InputFromConsole(false); // долгота – только E/W
     }
 
     // Расстояние до другого корабля
@@ -235,7 +245,6 @@ class Ship : WaterCraft
                               other.Latitude, other.Longitude);
     }
 }
-
 
 class Program
 {
