@@ -95,34 +95,78 @@ class Koord
     public void InputFromConsole(bool isLatitude)
     {
         string coordType = isLatitude ? "широты" : "долготы";
-        string allowedLetters = isLatitude ? "N или S" : "E или W";
+        int maxDegrees = isLatitude ? 90 : 180;
+        string allowedDirs = isLatitude ? "N или S" : "E или W";
 
+        // Ввод градусов
         while (true)
         {
             try
             {
-                Console.Write($"Введите градусы {coordType}: ");
+                Console.Write($"Введите градусы {coordType} (0–{maxDegrees}): ");
                 int deg = Convert.ToInt32(Console.ReadLine());
+                if (deg < 0)
+                    throw new InvalidCoordinateException("Градусы не могут быть отрицательными.", 3);
+                if (deg > maxDegrees)
+                    throw new InvalidCoordinateException(
+                        $"Градусы {coordType} должны быть от 0 до {maxDegrees}.", 8);
+                Degrees = deg;
+                break;
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Ошибка: введите целое число.");
+            }
+            catch (InvalidCoordinateException ex)
+            {
+                Console.WriteLine($"Ошибка ({ex.ErrorCode}): {ex.Message}");
+            }
+        }
+
+        // Ввод минут
+        while (true)
+        {
+            try
+            {
                 Console.Write($"Введите минуты {coordType} (0–59): ");
                 float min = (float)Convert.ToDouble(Console.ReadLine());
-                Console.Write($"Введите направление ({allowedLetters}): ");
-                char dir = Convert.ToChar(Console.ReadLine());
-                dir = char.ToUpper(dir);
+                if (min < 0 || min >= 60)
+                    throw new InvalidCoordinateException("Минуты должны быть от 0 до 59.999...", 4);
+                Minutes = min;
+                break;
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Ошибка: введите число.");
+            }
+            catch (InvalidCoordinateException ex)
+            {
+                Console.WriteLine($"Ошибка ({ex.ErrorCode}): {ex.Message}");
+            }
+        }
 
-                // Проверка, что для широты только N/S, для долготы только E/W
+        // Ввод направления
+        while (true)
+        {
+            try
+            {
+                Console.Write($"Введите направление ({allowedDirs}): ");
+                string input = Console.ReadLine();
+                if (string.IsNullOrEmpty(input) || input.Length != 1)
+                    throw new FormatException();
+                char dir = char.ToUpper(input[0]);
                 if (isLatitude && dir != 'N' && dir != 'S')
                     throw new InvalidCoordinateException("Для широты допустимы только N или S.", 6);
                 if (!isLatitude && dir != 'E' && dir != 'W')
                     throw new InvalidCoordinateException("Для долготы допустимы только E или W.", 7);
-
-                Degrees = deg;
-                Minutes = min;
+                if (dir != 'N' && dir != 'S' && dir != 'W' && dir != 'E')
+                    throw new InvalidCoordinateException("Направление должно быть N, S, W или E.", 5);
                 Direction = dir;
                 break;
             }
             catch (FormatException)
             {
-                Console.WriteLine("Ошибка: неверный формат ввода. Повторите.");
+                Console.WriteLine("Ошибка: введите ровно один символ.");
             }
             catch (InvalidCoordinateException ex)
             {
@@ -300,7 +344,7 @@ class Program
         {
             Console.WriteLine("\nПрограмма завершена (finally).");
 
-            // Демонстрация деструкторов
+            // Деструкторы
             GC.Collect();
             GC.WaitForPendingFinalizers();
             Console.ReadKey();
